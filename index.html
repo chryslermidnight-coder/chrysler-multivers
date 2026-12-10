@@ -4,8 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CHRYSLER Univers</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CHRYSLER Univers">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#09090e">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"dark"}catch(e){}</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#06070c;--panel:#0d1018;--line:#1c2230;--tx:#e8ecf5;--mut:#7c869c;--a:#00e5ff;--b:#ff2bd6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
@@ -133,11 +143,15 @@ html[data-theme=light] footer{color:var(--mut)}
 #cm textarea{width:100%;background:var(--gl),#ffffff05;border:1px solid var(--gb);border-radius:12px;color:var(--tx);padding:12px;font:inherit;resize:vertical}
 .cmt{margin-top:10px;padding:12px;border-radius:12px;background:var(--gl),#ffffff05;border:1px solid var(--gb);white-space:pre-wrap;font-size:14px}.cd{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:11px;margin-bottom:6px}.cx{background:none;border:0;cursor:pointer;font-size:14px}
 .giscus{margin-top:6px}.giscus-frame{width:100%;border:0}
+#pf{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--gb);background:var(--gl),#ffffff05;color:var(--tx);font-size:20px;line-height:1;cursor:pointer;box-shadow:inset 0 1px 1px #ffffff77,0 6px 18px #0005;-webkit-backdrop-filter:blur(14px) saturate(2.1);backdrop-filter:blur(14px) saturate(2.1)}
+html[data-theme=light] #pf{background:var(--gl),#ffffff2e;box-shadow:inset 0 1px 1px #fff,0 6px 18px #1a1f3a24}
+.avs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.av{width:46px;height:46px;border-radius:50%;border:1px solid var(--gb);background:var(--gl),#ffffff08;font-size:22px;cursor:pointer;padding:0}.av.sel{border-color:var(--a);box-shadow:0 0 14px #ff7a1a99}
+@media(max-width:560px){.tb{flex-wrap:wrap}.lg{flex:1}.tb input{order:5;flex:1 1 100%}}
 </style>
 </head>
 <body>
 
-<nav><div class="tb"><div class="lg">CHRYSLER<b>UNIVERS</b></div><input id="q" type="search" placeholder="Rechercher films, séries, animés…"><button id="th" aria-label="Changer le thème">☀️</button></div><div class="nv" id="nv"></div></nav><section id="hero"></section>
+<nav><div class="tb"><div class="lg">CHRYSLER<b>UNIVERS</b></div><input id="q" type="search" placeholder="Rechercher films, séries, animés…"><button id="pf" aria-label="Profil">👤</button><button id="th" aria-label="Changer le thème">☀️</button></div><div class="nv" id="nv"></div></nav><section id="hero"></section>
 <main><div id="g"></div></main>
 <footer><p class="ow">© 2026 CHRYSLER Univers<br>Site créé par moi, CHRYSLER. Ce site est ma propriété : toute copie ou reproduction est interdite sans mon accord.</p><a class="ig" href="https://instagram.com/midnight_l.a2" target="_blank" rel="noopener">📸 Instagram : @midnight_l.a2</a><br><br>— FIN DE TRANSMISSION —<br><button onclick="keyBox()">🔑 CLÉ TMDB</button><br><span style="letter-spacing:.1em;font-size:9px">Données et images : TMDB</span></footer><div id="md"></div><button id="fab" onclick="addBox()" aria-label="Ajouter">+</button>
 <script>
@@ -151,8 +165,8 @@ const S=[
 ].map(([k,l,s])=>({k,l,a:s.split("|")}));
 const API="https://api.themoviedb.org/3",IM="https://image.tmdb.org/t/p/",cache=JSON.parse(localStorage.getItem("tmdbc")||"{}");
 let K=localStorage.getItem("tmdbk")||"",YK=localStorage.getItem("ytk")||"",cur="all",CU=[];
-const X=JSON.parse(localStorage.getItem("tmdbx")||"{}"),svx=()=>{try{localStorage.setItem("tmdbx",JSON.stringify(X))}catch(e){}};
-S.forEach(s=>(X[s.k]||[]).forEach(t=>{if(!s.a.includes(t))s.a.push(t)}));
+const X=JSON.parse(localStorage.getItem("tmdbx")||"{}"),svx=()=>{try{localStorage.setItem("tmdbx",JSON.stringify(X))}catch(e){}window.pushRemote&&window.pushRemote()};
+const BASE=S.map(s=>[...s.a]);function applyX(){S.forEach((s,i)=>{s.a=[...BASE[i],...(X[s.k]||[]).filter(t=>!BASE[i].includes(t))]})}applyX();
 const nv=document.getElementById("nv"),g=document.getElementById("g"),q=document.getElementById("q"),md=document.getElementById("md");
 const E=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const sv=()=>{try{localStorage.setItem("tmdbc",JSON.stringify(cache))}catch(e){}};
@@ -196,7 +210,7 @@ g.innerHTML=h;document.getElementById("hero").style.display=cur==="all"&&!t&&K?"
 g.querySelectorAll(".c:not(.t10)").forEach(c=>obs.observe(c))}
 function keyBox(){md.innerHTML=`<div class="bx"><button class="x" onclick="md.style.display='none'">✕</button><h2>Clés API</h2><p class="bio">Colle ici ta clé API (v3) ou ton jeton d’accès. Elle reste uniquement dans ton navigateur.</p><input id="ki" value="${E(K)}" placeholder="Clé TMDB (films, séries)"><input id="yi" style="margin-top:10px" value="${E(YK)}" placeholder="Clé YouTube (YouTubeurs)"><button class="k" id="ks">Enregistrer</button></div>`;md.style.display="block";document.getElementById("ks").onclick=()=>{K=document.getElementById("ki").value.trim();localStorage.setItem("tmdbk",K);YK=document.getElementById("yi").value.trim();localStorage.setItem("ytk",YK);md.style.display="none";r();hero()}}
 new MutationObserver(()=>{if(md.style.display==="none")md.innerHTML=""}).observe(md,{attributes:true,attributeFilter:["style"]});
-const CM=JSON.parse(localStorage.getItem("tmdbm")||"{}"),svm=()=>{try{localStorage.setItem("tmdbm",JSON.stringify(CM))}catch(e){}};
+const CM=JSON.parse(localStorage.getItem("tmdbm")||"{}"),svm=()=>{try{localStorage.setItem("tmdbm",JSON.stringify(CM))}catch(e){}window.pushRemote&&window.pushRemote()};
 function cmRender(s,t){const el=document.getElementById("cm");if(!el)return;const k=s+"|"+t,l=CM[k]||[];
 el.innerHTML=`<textarea id="ct" rows="3" placeholder="Écris ton avis sur ce titre…"></textarea><button class="k" id="cp">Publier</button>`+l.map((c,i)=>`<div class="cmt"><div class="cd"><span>${E(c.d)}</span><button class="cx" data-i="${i}" aria-label="Supprimer">🗑</button></div>${E(c.t)}</div>`).reverse().join("");
 document.getElementById("cp").onclick=()=>{const v=document.getElementById("ct").value.trim();if(!v)return;(CM[k]=CM[k]||[]).push({t:v,d:new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})});svm();cmRender(s,t)};
@@ -242,6 +256,33 @@ document.getElementById("hero").onclick=e=>{const b=e.target.closest("button");i
 const th=document.getElementById("th");
 function setTh(m){document.documentElement.dataset.theme=m;th.textContent=m==="light"?"🌙":"☀️";try{localStorage.setItem("theme",m)}catch(e){}}
 setTh(document.documentElement.dataset.theme||"dark");th.onclick=()=>setTh(document.documentElement.dataset.theme==="light"?"dark":"light");
+const pf=document.getElementById("pf");
+if(typeof firebase==="undefined"){pf.style.display="none"}else{
+firebase.initializeApp({apiKey:"AIzaSyBs2VxqlcKTD9xG0AoZb-BOigOZQXh8-gk",authDomain:"chrysler-profils.firebaseapp.com",projectId:"chrysler-profils",storageBucket:"chrysler-profils.firebasestorage.app",messagingSenderId:"144512198211",appId:"1:144512198211:web:525625ae609b18625416f6"});
+const auth=firebase.auth(),db=firebase.firestore(),AV=["😎","🦊","🐼","🦁","🐯","🐸","👾","🤖","🧛","🧙","🥷","👻","🎬","🍿","⭐","🔥"];
+let U=null,PF={name:"",av:"😎"},LD=false,PEND=null,pt;
+const ref=()=>db.collection("users").doc(U.uid),paint=()=>{pf.textContent=U?PF.av:"👤"},setObj=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n||{})},
+ER={"auth/invalid-credential":"E-mail ou mot de passe incorrect.","auth/wrong-password":"E-mail ou mot de passe incorrect.","auth/user-not-found":"Aucun profil avec cet e-mail.","auth/email-already-in-use":"Cet e-mail a déjà un profil : connecte-toi.","auth/weak-password":"Mot de passe trop court (6 caractères minimum).","auth/invalid-email":"Adresse e-mail invalide.","auth/missing-password":"Entre ton mot de passe.","auth/operation-not-allowed":"Cette méthode de connexion n’est pas activée dans Firebase.","auth/popup-blocked":"Fenêtre bloquée : autorise-la ou utilise l’e-mail.","auth/network-request-failed":"Pas de connexion internet.","auth/too-many-requests":"Trop d’essais, réessaie plus tard.","auth/unauthorized-domain":"Domaine non autorisé dans Firebase."},
+em=e=>ER[e.code]||("Erreur : "+(e.code||e.message));
+window.pushRemote=()=>{if(!U||LD)return;clearTimeout(pt);pt=setTimeout(()=>ref().set({xs:JSON.stringify(X),cs:JSON.stringify(CM),upd:Date.now()},{merge:true}).catch(()=>{}),700)};
+auth.onAuthStateChanged(async u=>{U=u;if(!u){PF={name:"",av:"😎"};paint();return}
+LD=true;try{const d=await ref().get();if(d.exists){const v=d.data();PF={name:v.name||u.displayName||"",av:v.av||"😎"};setObj(X,JSON.parse(v.xs||"{}"));setObj(CM,JSON.parse(v.cs||"{}"))}
+else{PF={name:(PEND&&PEND.name)||u.displayName||(u.email||"").split("@")[0],av:(PEND&&PEND.av)||"😎"};await ref().set({name:PF.name,av:PF.av,xs:JSON.stringify(X),cs:JSON.stringify(CM),upd:Date.now()})}
+try{localStorage.setItem("tmdbx",JSON.stringify(X));localStorage.setItem("tmdbm",JSON.stringify(CM))}catch(e){}
+applyX();nvr();paint();r()}catch(e){paint()}PEND=null;LD=false});
+function pfBox(up){let sel=U?PF.av:"😎";
+const ops=()=>AV.map(a=>`<button class="av${a===sel?" sel":""}" data-a="${a}">${a}</button>`).join(""),msg=t=>{const m=document.getElementById("pm");if(m)m.textContent=t},val=id=>document.getElementById(id).value.trim(),
+bind=()=>md.querySelectorAll(".av").forEach(b=>b.onclick=()=>{sel=b.dataset.a;md.querySelectorAll(".av").forEach(x=>x.classList.toggle("sel",x===b))}),
+cl=`<button class="x" onclick="md.style.display='none'">✕</button>`;
+if(U){md.innerHTML=`<div class="bx">${cl}<h2>Mon profil</h2><p class="bio">${E(U.email||"")}</p><div class="avs">${ops()}</div><input id="pn" value="${E(PF.name)}" placeholder="Ton prénom ou pseudo"><button class="k" id="ps">Enregistrer</button><button class="k" id="po" style="margin-left:8px">Se déconnecter</button><p class="bio" id="pm"></p></div>`;md.style.display="block";bind();
+document.getElementById("ps").onclick=async()=>{PF={name:val("pn")||PF.name,av:sel};try{await ref().set({name:PF.name,av:PF.av},{merge:true});paint();md.style.display="none"}catch(e){msg(em(e))}};
+document.getElementById("po").onclick=async()=>{await auth.signOut();try{localStorage.removeItem("tmdbx");localStorage.removeItem("tmdbm")}catch(e){}location.reload()};return}
+md.innerHTML=`<div class="bx">${cl}<h2>${up?"Créer mon profil":"Connexion"}</h2>${up?`<div class="avs">${ops()}</div><input id="pn" placeholder="Ton prénom ou pseudo">`:""}<input id="pe" type="email" placeholder="E-mail" autocomplete="email" style="margin-top:10px"><input id="pw" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="${up?"new-password":"current-password"}" style="margin-top:10px"><button class="k" id="pgo">${up?"Créer mon profil":"Se connecter"}</button><button class="k" id="pg" style="margin-left:8px">Continuer avec Google</button><p class="bio"><a href="#" id="psw" style="color:var(--a)">${up?"J’ai déjà un profil":"Créer un profil"}</a> · <a href="#" id="prs" style="color:var(--a)">Mot de passe oublié ?</a></p><p class="bio" id="pm"></p></div>`;md.style.display="block";bind();
+document.getElementById("psw").onclick=e=>{e.preventDefault();pfBox(!up)};
+document.getElementById("prs").onclick=async e=>{e.preventDefault();const m=val("pe");if(!m)return msg("Entre ton e-mail d’abord.");try{await auth.sendPasswordResetEmail(m);msg("E-mail de réinitialisation envoyé.")}catch(er){msg(em(er))}};
+document.getElementById("pgo").onclick=async()=>{const m=val("pe"),p=document.getElementById("pw").value;msg("…");try{if(up){PEND={name:val("pn"),av:sel};await auth.createUserWithEmailAndPassword(m,p)}else await auth.signInWithEmailAndPassword(m,p);md.style.display="none"}catch(er){PEND=null;msg(em(er))}};
+document.getElementById("pg").onclick=async()=>{try{if(up)PEND={name:val("pn"),av:sel};await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());md.style.display="none"}catch(er){PEND=null;msg(em(er))}}}
+pf.onclick=()=>pfBox(false)}
 q.oninput=r;r();hero();
 </script>
 </body>
