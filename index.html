@@ -210,6 +210,15 @@ html[data-theme=light] #tabs{background:var(--gl),#ffffff66}html[data-theme=ligh
 .tl img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block;background:#14141c}.tl span{display:block;font-size:12px;margin-top:5px;color:var(--mut)}
 .vi{display:flex;gap:12px;align-items:center;margin-bottom:12px;cursor:pointer}.vi img{width:42%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.vi span{font:600 14px Inter,sans-serif}.vi small{display:block;color:var(--mut);font-weight:400}
 html[data-theme=light] .nfp{background:#14151c;color:#fff}html[data-theme=light] .age{background:#0000001a}
+/* CARROUSEL DE BANDES-ANNONCES */
+.cvp{position:relative;aspect-ratio:16/9;max-width:720px;background:#000 center/cover no-repeat;border-radius:16px;overflow:hidden;box-shadow:0 14px 40px #0009}
+.cvp iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.cvm{position:absolute;right:12px;bottom:12px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:16px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cvt{margin:14px 2px 12px;max-width:720px}.cvn{background:none;border:0;color:var(--tx);font:800 24px/1.2 Inter,sans-serif;padding:0;cursor:pointer;text-align:left}
+.cvt small{display:block;color:var(--mut);font:600 16px Inter,sans-serif;margin-top:5px}
+.cvs{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:6px;max-width:720px}
+.cvi{flex:0 0 62%;aspect-ratio:16/9;scroll-snap-align:start;border-radius:14px;border:3px solid transparent;background:#14141c center/cover no-repeat;cursor:pointer;padding:0}.cvi.on{border-color:#fff}
+html[data-theme=light] .cvi.on{border-color:#14151c}
 </style>
 </head>
 <body>
@@ -270,8 +279,8 @@ const t=q.value.trim().toLowerCase(),f=s=>s.a.map((x,i)=>[x,i+1]).filter(([x])=>
 let h=K?"":'<button class="bn" id="kb">🔑 Ajouter ma clé TMDB pour afficher affiches, notes et synopsis</button>';
 if(cur==="all")h+=(t||!ML.length?"":mlRow())+'<div id="t10">'+(t?"":top10())+"</div>"+S.map(s=>{const l=f(s);return l.length?`<h2 class="rt"><i></i>${s.l}</h2><div class="row">${l.map(([x,i])=>card(s.k,x,i)).join("")}</div>`:""}).join("");
 else{const s=S.find(s=>s.k===cur);h+=`<h2 class="rt"><i></i>${s.l}</h2><div class="g">${f(s).map(([x,i])=>card(s.k,x,i)).join("")}</div>`}
-g.innerHTML=h;document.getElementById("hero").style.display=cur==="all"&&!t&&K?"block":"none";
-g.querySelectorAll(".c:not(.t10)").forEach(c=>obs.observe(c))}
+if(cur==="all"&&!t&&K)h+='<div id="cv"></div>';g.innerHTML=h;document.getElementById("hero").style.display=cur==="all"&&!t&&K?"block":"none";
+g.querySelectorAll(".c:not(.t10)").forEach(c=>obs.observe(c));if(document.getElementById("cv"))cvInit()}
 function keyBox(){md.innerHTML=`<div class="bx"><button class="x" onclick="md.style.display='none'">✕</button><h2>Clés API</h2><p class="bio">Colle ici ta clé API (v3) ou ton jeton d’accès. Elle reste uniquement dans ton navigateur.</p><input id="ki" value="${E(K)}" placeholder="Clé TMDB (films, séries)"><input id="yi" style="margin-top:10px" value="${E(YK)}" placeholder="Clé YouTube (YouTubeurs)"><button class="k" id="ks">Enregistrer</button></div>`;md.style.display="block";document.getElementById("ks").onclick=()=>{K=document.getElementById("ki").value.trim();localStorage.setItem("tmdbk",K);YK=document.getElementById("yi").value.trim();localStorage.setItem("ytk",YK);md.style.display="none";r();hero()}}
 new MutationObserver(()=>{if(md.style.display==="none")md.innerHTML=""}).observe(md,{attributes:true,attributeFilter:["style"]});
 const CM=JSON.parse(localStorage.getItem("tmdbm")||"{}"),svm=()=>{try{localStorage.setItem("tmdbm",JSON.stringify(CM))}catch(e){}window.pushRemote&&window.pushRemote()};
@@ -401,6 +410,32 @@ document.getElementById("prs").onclick=async e=>{e.preventDefault();const m=val(
 document.getElementById("pgo").onclick=async()=>{const m=val("pe"),p=document.getElementById("pw").value;msg("…");try{if(up){PEND={name:val("pn"),img:sel};await auth.createUserWithEmailAndPassword(m,p)}else await auth.signInWithEmailAndPassword(m,p);md.style.display="none"}catch(er){PEND=null;msg(em(er))}};
 document.getElementById("pg").onclick=async()=>{try{if(up)PEND={name:val("pn"),img:sel};await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());md.style.display="none"}catch(er){PEND=null;msg(em(er))}}}
 pf.onclick=()=>pfBox(false)}
+const CV={items:[],i:0,m:{},vis:false,ready:false,tok:0,muted:true,io:null};
+const ageOf=(d,ty)=>{const rd=(ty==="tv"?(d.content_ratings&&d.content_ratings.results):(d.release_dates&&d.release_dates.results))||[],pk=c=>rd.find(z=>z.iso_3166_1===c),fr=pk("FR")||pk("US");if(!fr)return"";const a=ty==="tv"?(fr.rating||""):((fr.release_dates||[]).map(z=>z.certification).find(Boolean)||"");return a?(/^\d+$/.test(a)?a+"+":a):""};
+async function cvMeta(x){const mk=x.ty+x.id;if(CV.m[mk])return CV.m[mk];let d={};try{d=await T(`/${x.ty}/${x.id}`,{append_to_response:x.ty==="tv"?"content_ratings,videos":"release_dates,videos",include_video_language:"fr,en,null"})}catch(e){}
+const v=((d.videos&&d.videos.results)||[]).filter(z=>z.site==="YouTube"),k=v.filter(z=>z.type==="Trailer").sort((a,b)=>(b.iso_639_1==="fr")-(a.iso_639_1==="fr")||(b.official-a.official))[0]||v.find(z=>z.type==="Teaser")||v[0],
+dur=x.ty==="tv"?(d.number_of_seasons?d.number_of_seasons+(d.number_of_seasons>1?" saisons":" saison"):""):(d.runtime?`${Math.floor(d.runtime/60)} h ${String(d.runtime%60).padStart(2,"0")} min`:"");
+return CV.m[mk]={key:k?k.key:"",meta:[(d.genres&&d.genres[0]&&d.genres[0].name)||"",dur,ageOf(d,x.ty)].filter(Boolean).join(" • ")}}
+function cvPlay(){const p=document.getElementById("cvp");if(!p)return;const o=CV.items[CV.i];if(!o)return;const m=CV.m[o.x.ty+o.x.id],old=p.querySelector("iframe");
+if(!CV.vis||!m||!m.key||md.style.display==="block"){if(old)old.remove();return}
+if(old&&old.dataset.k===m.key)return;if(old)old.remove();const f=document.createElement("iframe");f.dataset.k=m.key;f.allow="autoplay; encrypted-media; picture-in-picture";
+f.src=`https://www.youtube-nocookie.com/embed/${m.key}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`;CV.muted=true;const b=document.getElementById("cvm");if(b)b.textContent="🔇";p.insertBefore(f,p.firstChild)}
+async function cvSelect(i,scroll){const o=CV.items[i];if(!o)return;CV.i=i;const tk=++CV.tok;document.querySelectorAll(".cvi").forEach((b,j)=>b.classList.toggle("on",j===i));
+const p=document.getElementById("cvp");if(!p)return;p.style.backgroundImage=`url(${IM}w780${o.x.b})`;const old=p.querySelector("iframe");if(old)old.remove();
+document.getElementById("cvt").innerHTML=`<button class="cvn" id="cvn">${E(o.x.n)} ›</button><small id="cvmeta">${E(o.x.y||"")}</small>`;document.getElementById("cvn").onclick=()=>det(o.k,o.t);
+if(scroll){const sc=document.getElementById("cvs"),b=sc.children[i];if(b)sc.scrollTo({left:b.offsetLeft,behavior:"smooth"})}
+const m=await cvMeta(o.x);if(tk!==CV.tok)return;const mm=document.getElementById("cvmeta");if(mm&&m.meta)mm.textContent=m.meta;cvPlay()}
+function cvDraw(){const el=document.getElementById("cv");if(!el||!CV.items.length)return;
+el.innerHTML=`<h2 class="rt"><i></i>À découvrir</h2><div class="cvp" id="cvp"><button class="cvm" id="cvm" aria-label="Son">🔇</button></div><div class="cvt" id="cvt"></div><div class="cvs" id="cvs">${CV.items.map((o,i)=>`<button class="cvi${i===CV.i?" on":""}" data-i="${i}" style="background-image:url(${IM}w500${o.x.b})"></button>`).join("")}</div>`;
+const sc=document.getElementById("cvs");let st;
+sc.onscroll=()=>{clearTimeout(st);st=setTimeout(()=>{const b=sc.children[0];if(!b)return;const w=b.offsetWidth+12,i=Math.max(0,Math.min(CV.items.length-1,Math.round(sc.scrollLeft/w)));if(i!==CV.i)cvSelect(i,false)},160)};
+sc.onclick=e=>{const b=e.target.closest(".cvi");if(b)cvSelect(+b.dataset.i,true)};
+document.getElementById("cvm").onclick=()=>{const f=document.querySelector("#cvp iframe");if(!f)return;CV.muted=!CV.muted;f.contentWindow.postMessage(JSON.stringify({event:"command",func:CV.muted?"mute":"unMute",args:[]}),"*");document.getElementById("cvm").textContent=CV.muted?"🔇":"🔊"};
+if(CV.io)CV.io.disconnect();CV.io=new IntersectionObserver(es=>{CV.vis=es[0].isIntersecting;cvPlay()},{threshold:.6});CV.io.observe(document.getElementById("cvp"));cvSelect(CV.i,false)}
+async function cvLoad(){if(CV.ready||!K)return;CV.ready=true;const p=[];S.filter(z=>z.k!=="yt").forEach(z=>{[...z.a].sort(()=>Math.random()-.5).slice(0,4).forEach(t=>p.push([z.k,t]))});
+const l=(await Promise.all(p.map(async([k,t])=>{const x=await find(k,t);return x&&x.b&&x.id?{k,t,x}:null}))).filter(Boolean);CV.items=l.sort(()=>Math.random()-.5).slice(0,12);cvDraw()}
+function cvInit(){if(!K)return;if(CV.items.length)cvDraw();else cvLoad()}
+new MutationObserver(()=>{if(md.style.display==="none")cvPlay();else{const f=document.querySelector("#cvp iframe");if(f)f.remove()}}).observe(md,{attributes:true,attributeFilter:["style"]});
 const tabs=document.getElementById("tabs");
 function setTab(t){tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===t))}
 tabs.onclick=e=>{const b=e.target.closest("button");if(!b)return;const t=b.dataset.t;
